@@ -8,7 +8,7 @@
 - 表示名 Springsta・カテゴリ教育・暗号化申告 NO を追加
 
 ## Xcodeでのビルド手順
-1. `git clone https://github.com/Ben-Kei-create/springsta.git && cd springsta && git checkout claude/submission-prep`（既にあるなら `git fetch && git checkout claude/submission-prep`）
+1. `git clone https://github.com/Ben-Kei-create/springsta.git && cd springsta && git checkout main`（既にあるなら `git fetch && git checkout main && git pull`）
 2. Xcodeで直接開けます（XcodeGen不要）
 3. `open springsta.xcodeproj` → 実機かシミュレータで起動確認
 4. 確認点：
@@ -21,6 +21,6 @@
 ## 本人の作業として残っているもの
 - App Store Connect でアプリ登録し、その番号を AppConfig.swift の appStoreID に入れてからビルド
 - 課金アイテム com.fumiakiMogi777.Springsta.premium（非消耗型）を作成して 1.0 に含める
-- プライバシー・サポートURLが ben-kei-create.github.io/springsta/ を指している。GitHub Pages が有効でなければ GiveTeX に揃える（案は別ブランチ）
+- プライバシー・サポートURL：アプリ内と申請の両方で GiveTeX の https://www.givetex.org/apps/springsta/privacy/ と /support/ を使う（2026-12-24 公開済み）
 - スクリーンショット（iPhone/iPad）
 - アイコンは仮
