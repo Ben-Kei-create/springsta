@@ -309,6 +309,7 @@ struct MockExamView: View {
 
     private func select(_ choice: Quiz.Choice) {
         guard let quiz = currentQuiz else { return }
+        JBHaptics.selection()
         withAnimation(.snappy(duration: 0.18, extraBounce: 0.02)) {
             selectedChoiceIds[quiz.id] = choice.id
             elapsedSecondsByQuizId[quiz.id] = max(1, Int(Date().timeIntervalSince(startedAt).rounded()))

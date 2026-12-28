@@ -207,8 +207,15 @@ struct ActivityHeatmapView: View {
 
             if let streak = currentStreak() {
                 Label("\(streak)日連続", systemImage: "flame.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.jbWarning)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.jbWarning.opacity(0.12)))
+            } else {
+                Text("今日から記録スタート")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.jbAccent)
+                    .foregroundStyle(Color.jbSubtext)
             }
         }
     }

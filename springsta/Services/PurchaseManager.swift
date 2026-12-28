@@ -94,9 +94,16 @@ final class PurchaseManager {
         do {
             try await AppStore.sync()
             await checkEntitlements()
+            if !isPremium {
+                purchaseError = "復元できる購入が見つかりませんでした。"
+            }
         } catch {
             purchaseError = "復元に失敗しました: \(error.localizedDescription)"
         }
+    }
+
+    func clearPurchaseError() {
+        purchaseError = nil
     }
 
     // MARK: - Internal

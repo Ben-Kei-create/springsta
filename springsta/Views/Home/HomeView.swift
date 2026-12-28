@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import UIKit
 
 struct HomeView: View {
     @State private var activeSession: QuizSession?
@@ -50,10 +51,7 @@ struct HomeView: View {
                                 .frame(height: 60)
                         }
                         .padding(.bottom, Spacing.lg)
-                    }
-
-                    if !purchase.effectiveIsPremium {
-                        AdBannerView()
+                        .jbReadableWidth()
                     }
                 }
             }
@@ -202,6 +200,7 @@ struct HomeView: View {
     private var levelPicker: some View {
         HStack(spacing: Spacing.xs) {
             ForEach(SpringTrack.allCases, id: \.self) { level in
+                let locked = !purchase.canAccess(level: level)
                 Button(action: {
                     if purchase.canAccess(level: level) {
                         withAnimation(.jbSpring) { selectedLevelRaw = level.rawValue }
@@ -209,9 +208,15 @@ struct HomeView: View {
                         showPaywall = true
                     }
                 }) {
-                    Text(level.displayName)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(selectedLevel == level ? .white : Color.jbSubtext)
+                    HStack(spacing: 4) {
+                        if locked {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 10, weight: .bold))
+                        }
+                        Text(level.displayName)
+                            .font(.system(size: 13, weight: .bold))
+                    }
+                        .foregroundStyle(selectedLevel == level ? .white : (locked ? Color.jbSubtext.opacity(0.55) : Color.jbSubtext))
                         .frame(maxWidth: .infinity)
                         .frame(height: 30)
                         .background(
@@ -314,7 +319,15 @@ struct HomeView: View {
     // MARK: Home sections
 
     private var visibleSectionOrder: [HomeSectionID] {
-        HomeSectionID.fixedOrder
+        var order = HomeSectionID.fixedOrder
+        if !reviewQueueQuizzes.isEmpty {
+            if let heatmapIndex = order.firstIndex(of: .heatmap) {
+                order.insert(.review, at: heatmapIndex + 1)
+            } else {
+                order.insert(.review, at: 1)
+            }
+        }
+        return order
     }
 
     @ViewBuilder
@@ -326,6 +339,8 @@ struct HomeView: View {
             ActivityHeatmapView(
                 counts: progress.recentDailyCounts(days: ProgressStore.historyWindowDays)
             )
+        case .review:
+            reviewQueueSection
         case .practiceModes:
             practiceModesSection
         case .levelSection:
@@ -386,6 +401,7 @@ private struct SectionHeader: View {
 enum HomeSectionID: String, CaseIterable, Hashable {
     case commandCenter
     case heatmap
+    case review
     case practiceModes
     case levelSection
 
@@ -400,6 +416,7 @@ enum HomeSectionID: String, CaseIterable, Hashable {
         switch self {
         case .commandCenter: return "ステータス"
         case .heatmap: return "学習マップ"
+        case .review: return "復習"
         case .practiceModes: return "練習を開始"
         case .levelSection: return "問題リスト"
         }
@@ -537,7 +554,7 @@ private struct TodayStudyCounterView: View {
         ZStack {
             // トラック（背景リング）
             Circle()
-                .stroke(Color.jbBorder, lineWidth: lineWidth)
+                .stroke(Color.jbBorder, lineWidth: lineWidth + 1)
                 .frame(width: ringSize, height: ringSize)
 
             // 進捗リング
@@ -545,11 +562,17 @@ private struct TodayStudyCounterView: View {
                 .trim(from: 0, to: ringProgress)
                 .stroke(
                     activeColor,
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                    style: StrokeStyle(lineWidth: lineWidth + 1.5, lineCap: .round)
                 )
                 .frame(width: ringSize, height: ringSize)
                 .rotationEffect(.degrees(-90))
                 .animation(.jbSmooth, value: ringProgress)
+
+            if reachedGoal {
+                Circle()
+                    .fill(Color.jbSuccess.opacity(0.12))
+                    .frame(width: ringSize - 10, height: ringSize - 10)
+            }
 
             // 中央のテキスト
             VStack(spacing: 0) {
@@ -711,41 +734,51 @@ struct LevelSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Spacing.sm) {
-                    ForEach(quizzes.prefix(previewCount)) { quiz in
-                        QuizCardView(quiz: quiz, onTap: { onSelect(quiz) })
-                    }
-                    NavigationLink {
-                        AllQuizzesView(
-                            level: level,
-                            version: version,
-                            onSelect: onSelect,
-                            onStartSession: onStartSession
-                        )
-                    } label: {
-                        VStack(spacing: Spacing.xs) {
-                            Image(systemName: "chevron.right.2")
-                                .font(.system(size: 18, weight: .bold))
-                                .foregroundStyle(Color.jbAccent)
-                            Text("すべて見る")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color.jbAccent)
-                        }
-                        .frame(width: 80, height: 118)
-                        .background(
-                            RoundedRectangle(cornerRadius: Radius.md)
-                                .fill(Color.jbCard)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: Radius.md)
-                                        .stroke(Color.jbAccent.opacity(0.35), lineWidth: 1)
-                                )
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
+            if quizzes.isEmpty {
+                EmptyStateView(
+                    icon: "tray",
+                    title: "このトラックの問題はまだありません",
+                    message: "別のトラックを選ぶか、学習タブのレッスンから始めてみてください。",
+                    tint: Color.jbAccent
+                )
                 .padding(.horizontal, Spacing.md)
-                .padding(.vertical, 4)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Spacing.sm) {
+                        ForEach(quizzes.prefix(previewCount)) { quiz in
+                            QuizCardView(quiz: quiz, onTap: { onSelect(quiz) })
+                        }
+                        NavigationLink {
+                            AllQuizzesView(
+                                level: level,
+                                version: version,
+                                onSelect: onSelect,
+                                onStartSession: onStartSession
+                            )
+                        } label: {
+                            VStack(spacing: Spacing.xs) {
+                                Image(systemName: "chevron.right.2")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundStyle(Color.jbAccent)
+                                Text("すべて見る")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(Color.jbAccent)
+                            }
+                            .frame(width: 80, height: 118)
+                            .background(
+                                RoundedRectangle(cornerRadius: Radius.md)
+                                    .fill(Color.jbCard)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: Radius.md)
+                                            .stroke(Color.jbAccent.opacity(0.35), lineWidth: 1)
+                                    )
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.vertical, 4)
+                }
             }
         }
     }
@@ -889,17 +922,23 @@ struct QuizSheetView: View {
                             onClose: { dismiss() }
                         )
                     } else {
-                        QuizView(
-                            vm: quizVM,
-                            codeZoom: codeZoom,
-                            isLastQuiz: isLastQuiz,
-                            onShowExplanation: {
-                                activeExplanation = Explanation.sample(for: currentQuiz.explanationRef)
-                            },
-                            onNextQuiz: { goToNextQuiz() },
-                            nextButtonTitle: isLastQuiz ? "完了" : "次の問題"
-                        )
-                        .id(currentQuiz.id)
+                        VStack(spacing: 0) {
+                            QuizSessionProgressBar(
+                                current: currentIndex + 1,
+                                total: session.quizzes.count
+                            )
+                            QuizView(
+                                vm: quizVM,
+                                codeZoom: codeZoom,
+                                isLastQuiz: isLastQuiz,
+                                onShowExplanation: {
+                                    activeExplanation = Explanation.sample(for: currentQuiz.explanationRef)
+                                },
+                                onNextQuiz: { goToNextQuiz() },
+                                nextButtonTitle: isLastQuiz ? "完了" : "次の問題"
+                            )
+                            .id(currentQuiz.id)
+                        }
                         .navigationTitle(session.title)
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
@@ -1112,6 +1151,43 @@ private struct QuizSessionResultView: View {
             .padding(Spacing.md)
         }
         .navigationBarBackButtonHidden(true)
+        .onAppear {
+            if isPassing {
+                JBHaptics.success()
+            } else {
+                JBHaptics.warning()
+            }
+        }
+    }
+}
+
+private struct QuizSessionProgressBar: View {
+    let current: Int
+    let total: Int
+
+    private var progress: Double {
+        guard total > 0 else { return 0 }
+        return min(1, Double(current) / Double(total))
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.jbBorder.opacity(0.7))
+                    Capsule()
+                        .fill(Color.jbAccent)
+                        .frame(width: max(8, geo.size.width * progress))
+                        .animation(.jbSmooth, value: progress)
+                }
+            }
+            .frame(height: 5)
+        }
+        .padding(.horizontal, Spacing.md)
+        .padding(.top, Spacing.xs)
+        .padding(.bottom, 2)
+        .background(Color.jbBackground)
+        .accessibilityLabel("進捗 \(current) / \(total)")
     }
 }
 
@@ -1134,37 +1210,5 @@ private struct ResultMetric: View {
         .padding(Spacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
         .jbCard(radius: Radius.sm, fill: Color.jbBackground)
-    }
-}
-
-// MARK: - AdBannerView
-
-struct AdBannerView: View {
-    var body: some View {
-        HStack(spacing: Spacing.sm) {
-            Image(systemName: "megaphone.fill")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color.jbSubtext)
-            Text("広告スペース（テスト用）")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color.jbSubtext)
-            Spacer()
-            Text("AD")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Capsule().fill(Color.jbSubtext.opacity(0.5)))
-        }
-        .padding(.horizontal, Spacing.md)
-        .frame(maxWidth: .infinity)
-        .frame(height: 44)
-        .background(Color.jbCard)
-        .overlay(
-            Rectangle()
-                .frame(height: 1)
-                .foregroundStyle(Color.jbBorder),
-            alignment: .top
-        )
     }
 }

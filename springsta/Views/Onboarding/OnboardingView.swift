@@ -94,6 +94,11 @@ struct OnboardingView: View {
                         .foregroundStyle(Color.jbSubtext)
                         .multilineTextAlignment(.center)
                         .lineSpacing(4)
+
+                    Text("独立した学習アプリです。Broadcom / VMware、Oracle とは関係ありません。")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.jbSubtext.opacity(0.85))
+                        .multilineTextAlignment(.center)
                 }
             }
 

@@ -45,27 +45,27 @@ enum CodeSyntaxTheme: String, CaseIterable, Identifiable {
                 method: .jbSyntaxMethod,
                 comment: .jbSyntaxComment,
                 number: .jbSyntaxNumber,
-                plain: Color(hex: "D7E7F8")
+                plain: .jbCodePlain
             )
         case .ocean:
             return CodeSyntaxPalette(
                 keyword: Color(hex: "7DD3FC"),
-                string: Color(hex: "BAE6FD"),
+                string: Color(hex: "E0F2FE"),
                 type: Color(hex: "5EEAD4"),
-                method: Color(hex: "93C5FD"),
-                comment: Color(hex: "7F9CB8"),
-                number: Color(hex: "C4B5FD"),
-                plain: Color(hex: "D7E7F8")
+                method: Color(hex: "BFDBFE"),
+                comment: Color(hex: "9BB6CE"),
+                number: Color(hex: "DDD6FE"),
+                plain: .jbCodePlain
             )
         case .forest:
             return CodeSyntaxPalette(
                 keyword: Color(hex: "86EFAC"),
-                string: Color(hex: "A7F3D0"),
+                string: Color(hex: "BBF7D0"),
                 type: Color(hex: "67E8F9"),
-                method: Color(hex: "BFDBFE"),
-                comment: Color(hex: "8EABC7"),
-                number: Color(hex: "DDD6FE"),
-                plain: Color(hex: "D7E7F8")
+                method: Color(hex: "DBEAFE"),
+                comment: Color(hex: "A8C0D8"),
+                number: Color(hex: "E9D5FF"),
+                plain: .jbCodePlain
             )
         }
     }

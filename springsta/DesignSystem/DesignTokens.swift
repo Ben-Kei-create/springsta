@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum Spacing {
     static let xs:  CGFloat = 4
@@ -9,6 +10,12 @@ enum Spacing {
     static let xxl: CGFloat = 48
 }
 
+enum Layout {
+    /// iPad など広い画面で本文が間延びしないよう、読みやすい最大幅を設ける。
+    static let readableWidth: CGFloat = 820
+    static let quizSplitBreakpoint: CGFloat = 680
+}
+
 enum Radius {
     static let sm: CGFloat = 6
     static let md: CGFloat = 12
@@ -17,9 +24,14 @@ enum Radius {
 }
 
 extension Font {
-    static func codeFont(_ size: CGFloat = 13) -> Font {
-        .system(size: size, design: .monospaced)
+    static func codeFont(_ size: CGFloat = 13.5) -> Font {
+        .system(size: size, weight: .medium, design: .monospaced)
     }
+
+    static let jbTitle = Font.system(size: 30, weight: .bold)
+    static let jbHeadline = Font.system(size: 17, weight: .semibold)
+    static let jbBody = Font.system(size: 15)
+    static let jbCaption = Font.system(size: 12, weight: .medium)
 }
 
 extension Animation {
@@ -80,4 +92,34 @@ struct JBScaledButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == JBScaledButtonStyle {
     static var jbScaled: JBScaledButtonStyle { JBScaledButtonStyle() }
+}
+
+enum JBHaptics {
+    static func selection() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .medium) {
+        UIImpactFeedbackGenerator(style: style).impactOccurred()
+    }
+
+    static func success() {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    static func warning() {
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    }
+
+    static func error() {
+        UINotificationFeedbackGenerator().notificationOccurred(.error)
+    }
+}
+
+extension View {
+    /// iPhone では全幅、iPad では読みやすい幅に収める。
+    func jbReadableWidth(_ maxWidth: CGFloat = Layout.readableWidth) -> some View {
+        frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity)
+    }
 }

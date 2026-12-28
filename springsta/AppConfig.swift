@@ -31,4 +31,7 @@ enum AppConfig {
 
     /// App support page URL — shown in App Store listing and required by Apple.
     static let supportURL = URL(string: "https://www.givetex.org/apps/springsta/support/")!
+
+    /// Trademark-safe disclaimer used in Settings, paywall, and store copy.
+    static let trademarkDisclaimer = "Springstaは独立した教育アプリです。Broadcom / VMware および Oracle とは提携・後援関係にありません。Spring、Spring Boot、Java は各権利者の商標です。"
 }

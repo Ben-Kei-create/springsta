@@ -30,6 +30,11 @@ final class QuizViewModel {
             choice: choice,
             elapsedSeconds: elapsedSeconds
         )
+        if choice.correct {
+            JBHaptics.success()
+        } else {
+            JBHaptics.error()
+        }
         withAnimation(.jbSpring) {
             isAnswered = true
         }

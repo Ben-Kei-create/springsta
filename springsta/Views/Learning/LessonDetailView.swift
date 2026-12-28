@@ -37,8 +37,7 @@ struct LessonDetailView: View {
                     Spacer(minLength: Spacing.xxl)
                 }
                 .padding(Spacing.md)
-                .frame(maxWidth: hSizeClass == .regular ? 720 : .infinity, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .jbReadableWidth(hSizeClass == .regular ? 720 : Layout.readableWidth)
             }
         }
         .navigationTitle(lesson.categoryDisplayName)

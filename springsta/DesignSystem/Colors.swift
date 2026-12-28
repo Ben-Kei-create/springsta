@@ -53,12 +53,14 @@ extension Color {
 
     // MARK: - Syntax (コードブロックは常にダーク背景なので固定)
 
-    static let jbSyntaxKeyword = Color(hex: "93C5FD")
-    static let jbSyntaxString = Color(hex: "A7F3D0")
+    static let jbSyntaxKeyword = Color(hex: "BFDBFE")
+    static let jbSyntaxString = Color(hex: "BBF7D0")
     static let jbSyntaxType = Color(hex: "67E8F9")
-    static let jbSyntaxMethod = Color(hex: "C4B5FD")
-    static let jbSyntaxComment = Color(hex: "8EA7C2")
+    static let jbSyntaxMethod = Color(hex: "DDD6FE")
+    static let jbSyntaxComment = Color(hex: "A8C0D8")
     static let jbSyntaxNumber = Color(hex: "7DD3FC")
+    static let jbCodeBackground = Color(hex: "04111F")
+    static let jbCodePlain = Color(hex: "E8F2FC")
 
     // MARK: - Hex initializer
 

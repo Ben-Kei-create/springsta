@@ -44,7 +44,7 @@ struct StatsView: View {
     }
 
     private var isPracticeLocked: Bool {
-        level == .practice && !store.isPremium
+        level == .practice && !store.effectiveIsPremium
     }
 
     var body: some View {
@@ -68,8 +68,7 @@ struct StatsView: View {
                             Spacer(minLength: Spacing.xxl)
                         }
                         .padding(Spacing.md)
-                        .frame(maxWidth: hSizeClass == .regular ? 768 : .infinity)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                        .jbReadableWidth(hSizeClass == .regular ? 768 : Layout.readableWidth)
                     }
                 }
             }
@@ -91,7 +90,7 @@ struct StatsView: View {
     private var levelSegmentedPicker: some View {
         Picker("レベル", selection: $selectedLevelRaw) {
             ForEach(SpringTrack.allCases, id: \.rawValue) { lv in
-                let locked = lv == .practice && !store.isPremium
+                let locked = lv == .practice && !store.effectiveIsPremium
                 Label(
                     lv.displayName,
                     systemImage: locked ? "lock.fill" : ""
@@ -102,7 +101,7 @@ struct StatsView: View {
         .pickerStyle(.segmented)
         .frame(width: 160)
         .onChange(of: selectedLevelRaw) { _, newVal in
-            if newVal == SpringTrack.practice.rawValue && !store.isPremium {
+            if newVal == SpringTrack.practice.rawValue && !store.effectiveIsPremium {
                 showPaywall = true
                 selectedLevelRaw = SpringTrack.foundation.rawValue
             }
@@ -570,15 +569,13 @@ struct StatsView: View {
     }
 
     private func emptyChartPlaceholder(_ message: String) -> some View {
-        HStack(spacing: Spacing.sm) {
-            Image(systemName: "chart.bar")
-                .foregroundStyle(Color.jbSubtext.opacity(0.4))
-            Text(message)
-                .font(.system(size: 13))
-                .foregroundStyle(Color.jbSubtext)
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .frame(height: 80)
+        EmptyStateView(
+            icon: "chart.bar",
+            title: message,
+            message: "問題を解くと、ここに推移が表示されます。",
+            tint: Color.jbAccent,
+            showsCard: false
+        )
     }
 
     private func accuracyColor(_ percent: Int) -> Color {
