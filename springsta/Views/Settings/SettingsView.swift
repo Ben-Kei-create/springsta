@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @State private var progress = ProgressStore.shared
@@ -154,7 +155,7 @@ struct SettingsView: View {
                                     Text("プレミアム強制ON")
                                         .font(.system(size: 15))
                                         .foregroundStyle(Color.jbText)
-                                    Text("DEBUGビルドのみ。実践トラック・TabBar・広告非表示を確認")
+                                    Text("DEBUGビルドのみ。実践トラックの解放を確認")
                                         .font(.system(size: 11))
                                         .foregroundStyle(Color.jbSubtext)
                                 }
@@ -224,7 +225,7 @@ struct SettingsView: View {
                                 SettingRow(
                                     icon: "bolt.fill",
                                     title: "プレミアムにアップグレード",
-                                    value: store.product?.displayPrice ?? "¥980",
+                                    value: store.product?.displayPrice ?? "価格を確認",
                                     tint: Color.jbAccent,
                                     onTap: { Task { await store.purchase() } }
                                 )
@@ -239,6 +240,8 @@ struct SettingsView: View {
                             }
                         }
                     }
+
+                    trademarkDisclaimer
 
                     // MARK: アプリについて
                     section(title: "アプリについて") {
@@ -327,6 +330,14 @@ struct SettingsView: View {
             }
         } message: {
             Text("設定した目標日時を削除します。")
+        }
+        .alert("購入エラー", isPresented: Binding(
+            get: { store.purchaseError != nil },
+            set: { if !$0 { store.clearPurchaseError() } }
+        )) {
+            Button("OK", role: .cancel) { store.clearPurchaseError() }
+        } message: {
+            Text(store.purchaseError ?? "")
         }
         .alert("学習進捗をリセット", isPresented: $showResetConfirm) {
             Button("キャンセル", role: .cancel) {}
@@ -707,6 +718,14 @@ struct SettingsView: View {
             .animation(.easeInOut(duration: 0.15), value: selected)
         }
         .buttonStyle(JBScaledButtonStyle(scaleAmount: 0.97))
+    }
+
+    private var trademarkDisclaimer: some View {
+        Text(AppConfig.trademarkDisclaimer)
+            .font(.system(size: 11))
+            .foregroundStyle(Color.jbSubtext)
+            .lineSpacing(3)
+            .padding(.horizontal, Spacing.sm)
     }
 
     // MARK: - Section helper

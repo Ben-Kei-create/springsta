@@ -9,7 +9,7 @@ struct PremiumPaywallView: View {
         ("graduationcap.fill", Color.jbAccentDeep, "総合演習", "実務想定・時間制限・採点付き"),
         ("star.fill", Color.jbAccent, "実践トラック", "設計・Security・運用まで解放"),
         ("chart.bar.fill", Color.jbAccentAlt, "実践統計", "正答率・弱点分野を可視化"),
-        ("icloud.fill", Color.jbSuccess, "クラウド同期", "複数デバイス間で進捗を共有"),
+        ("book.fill", Color.jbSuccess, "実践レッスン", "設計・テスト・運用のレッスンを解放"),
     ]
 
     var body: some View {
@@ -41,8 +41,11 @@ struct PremiumPaywallView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
         }
-        .alert("購入エラー", isPresented: .constant(purchase.purchaseError != nil)) {
-            Button("OK", role: .cancel) {}
+        .alert("購入エラー", isPresented: Binding(
+            get: { purchase.purchaseError != nil },
+            set: { if !$0 { purchase.clearPurchaseError() } }
+        )) {
+            Button("OK", role: .cancel) { purchase.clearPurchaseError() }
         } message: {
             Text(purchase.purchaseError ?? "")
         }
@@ -116,7 +119,7 @@ struct PremiumPaywallView: View {
         VStack(spacing: Spacing.sm) {
             // Price display
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(purchase.product?.displayPrice ?? "¥900")
+                Text(purchase.product?.displayPrice ?? "App Storeで確認")
                     .font(.system(size: 36, weight: .heavy).monospacedDigit())
                     .foregroundStyle(Color.jbAccent)
                 Text("買い切り")
@@ -166,7 +169,7 @@ struct PremiumPaywallView: View {
     // MARK: Footer
 
     private var footerNote: some View {
-        Text("購入は一度だけ。買い切り価格で永久にご利用いただけます。\nApp Store のアカウント規約が適用されます。")
+        Text("購入は一度だけ。買い切り価格で永久にご利用いただけます。\nApp Store のアカウント規約が適用されます。\nSpringstaは独立した学習アプリであり、Broadcom / VMware および Oracle とは関係ありません。")
             .font(.system(size: 11))
             .foregroundStyle(Color.jbSubtext.opacity(0.7))
             .multilineTextAlignment(.center)

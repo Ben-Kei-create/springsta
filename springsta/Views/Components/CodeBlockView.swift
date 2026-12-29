@@ -45,12 +45,13 @@ struct CodeBlockView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: Radius.md)
-                .fill(Color.jbCard)
+                .fill(Color.jbCodeBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: Radius.md)
                         .stroke(Color.jbBorder, lineWidth: 1)
                 )
         )
+        .clipShape(RoundedRectangle(cornerRadius: Radius.md))
         .fullScreenCover(isPresented: $isExpanded) {
             ExpandedCodeView(
                 tabs: tabs,
@@ -102,6 +103,7 @@ struct CodeBlockView: View {
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
+        .background(Color.jbCard)
     }
 
     @ViewBuilder

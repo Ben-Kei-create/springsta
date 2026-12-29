@@ -32,6 +32,7 @@ struct LearningHomeView: View {
                             .transition(.opacity.combined(with: .move(edge: .trailing)))
                     }
                     .padding(.bottom, Spacing.xxl)
+                    .jbReadableWidth()
                 }
             }
             .navigationBarHidden(true)

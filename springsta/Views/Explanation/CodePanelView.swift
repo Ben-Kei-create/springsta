@@ -232,7 +232,7 @@ struct CodePanelView: View {
                         .id(idx + 1)
                     }
                 }
-                .padding(.vertical, Spacing.xs)
+                .padding(.vertical, Spacing.sm)
             }
             .contentShape(Rectangle())
             .onChange(of: highlightLines) { _, newLines in
@@ -243,7 +243,7 @@ struct CodePanelView: View {
                 }
             }
             .simultaneousGesture(pinchGesture)
-            .background(Color(hex: "071A2E"))
+            .background(Color.jbCodeBackground)
         }
     }
 
@@ -288,7 +288,7 @@ private struct CodeLineView: View {
             HStack(spacing: 0) {
                 ForEach(Array(tokens.enumerated()), id: \.offset) { _, token in
                     Text(token.text)
-                        .font(.codeFont(13 * zoom))
+                        .font(.codeFont(13.5 * zoom))
                         .foregroundStyle(tokenColor(token.kind))
                 }
             }
@@ -297,8 +297,15 @@ private struct CodeLineView: View {
 
             Spacer(minLength: 0)
         }
-        .frame(height: 26 * zoom)
-        .background(isHighlighted ? Color.jbAccent.opacity(0.18) : Color.clear)
+        .frame(minHeight: 28 * zoom)
+        .background(isHighlighted ? Color.jbAccent.opacity(0.24) : Color.clear)
+        .overlay(alignment: .leading) {
+            if isHighlighted {
+                Rectangle()
+                    .fill(Color.jbAccent)
+                    .frame(width: 3)
+            }
+        }
         .animation(.jbFast, value: isHighlighted)
     }
 

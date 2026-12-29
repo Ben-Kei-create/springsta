@@ -134,6 +134,8 @@ final class CloudSyncManager {
                 .map { $0 }
                 .sorted { $0.completedAt < $1.completedAt } // 古い順に戻す
         }
+
+        store.persistSnapshot()
     }
 
     private func startObserving() {

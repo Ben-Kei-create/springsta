@@ -21,6 +21,7 @@ struct QuizView: View {
                 ScrollView {
                     contentLayout(size: proxy.size)
                         .padding(Spacing.md)
+                        .jbReadableWidth()
                         .animation(.jbSpring, value: vm.isAnswered)
                 }
             }
@@ -186,12 +187,25 @@ struct QuizView: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(spacing: Spacing.sm) {
                 Image(systemName: vm.isCorrect ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 22))
+                    .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(vm.isCorrect ? Color.jbSuccess : Color.jbError)
-                Text(vm.isCorrect ? "正解" : "不正解")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(vm.isCorrect ? Color.jbSuccess : Color.jbError)
+                    .symbolEffect(.bounce, value: vm.isAnswered)
+                    .scaleEffect(vm.isAnswered ? 1 : 0.7)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(vm.isCorrect ? "正解" : "不正解")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(vm.isCorrect ? Color.jbSuccess : Color.jbError)
+                    Text(vm.isCorrect ? "この調子で次の問題へ進みましょう" : "解説を読んで、コードの流れをもう一度追ってみましょう")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.jbSubtext)
+                }
             }
+            .padding(Spacing.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.sm)
+                    .fill((vm.isCorrect ? Color.jbSuccess : Color.jbError).opacity(0.08))
+            )
 
             choiceRationales
 
@@ -210,9 +224,10 @@ struct QuizView: View {
             bookmarkAndReportRow
         }
         .padding(Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.md)
-                .fill(Color.jbCard)
+        .jbCard(
+            radius: Radius.lg,
+            border: vm.isCorrect ? Color.jbSuccess.opacity(0.35) : Color.jbError.opacity(0.35),
+            borderWidth: 1.5
         )
     }
 
@@ -615,8 +630,10 @@ struct QuizChoiceButton: View {
             )
         }
         .disabled(isAnswered)
+        .buttonStyle(.jbScaled)
         .animation(.jbFast, value: isAnswered)
         .accessibilityLabel("選択肢 \(choice.id): \(choice.text)")
         .accessibilityIdentifier("quiz-choice-\(choice.id)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

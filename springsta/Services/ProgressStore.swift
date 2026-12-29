@@ -108,6 +108,7 @@ final class ProgressStore {
             }
             defaults.set(reviewQueueQuizIds, forKey: Key.reviewQueueQuizIds)
         }
+        CloudSyncManager.shared.schedulePush()
     }
 
     /// 既存呼び出し向け互換API。問題IDのない場面では復習キューは更新しない。
@@ -136,6 +137,7 @@ final class ProgressStore {
             answerHistory = Array(answerHistory.suffix(2_000))
         }
         saveAnswerHistory()
+        CloudSyncManager.shared.schedulePush()
     }
 
     func recordMockExamAttempt(_ attempt: MockExamAttempt, quizzes: [Quiz]) {
@@ -186,11 +188,13 @@ final class ProgressStore {
         defaults.set(reviewQueueQuizIds, forKey: Key.reviewQueueQuizIds)
         saveAnswerHistory()
         saveMockExamAttempts()
+        CloudSyncManager.shared.schedulePush()
     }
 
     func markLessonCompleted(_ lessonId: String) {
         completedLessons.insert(lessonId)
         defaults.set(Array(completedLessons), forKey: Key.completedLessons)
+        CloudSyncManager.shared.schedulePush()
     }
 
     func toggleBookmark(quizId: String) {
@@ -200,11 +204,13 @@ final class ProgressStore {
             bookmarkedQuizIds.insert(quizId)
         }
         defaults.set(Array(bookmarkedQuizIds), forKey: Key.bookmarkedQuizzes)
+        CloudSyncManager.shared.schedulePush()
     }
 
     func setDailyGoal(_ value: Int) {
         dailyGoal = max(1, value)
         defaults.set(dailyGoal, forKey: Key.dailyGoal)
+        CloudSyncManager.shared.schedulePush()
     }
 
     func stats(for quizId: String) -> QuizAttemptStats {
@@ -373,6 +379,23 @@ final class ProgressStore {
         defaults.removeObject(forKey: Key.answerHistory)
         defaults.removeObject(forKey: Key.bookmarkedQuizzes)
         defaults.removeObject(forKey: Key.mockExamAttempts)
+        CloudSyncManager.shared.schedulePush()
+    }
+
+    /// クラウド同期や復元のあと、メモリ上の進捗を UserDefaults へ書き戻す。
+    func persistSnapshot() {
+        defaults.set(totalAnswered, forKey: Key.totalAnswered)
+        defaults.set(totalCorrect, forKey: Key.totalCorrect)
+        defaults.set(streakDays, forKey: Key.streakDays)
+        defaults.set(todayAnswered, forKey: Key.todayAnswered)
+        defaults.set(Self.todayKey(), forKey: Key.todayDateKey)
+        defaults.set(dailyGoal, forKey: Key.dailyGoal)
+        defaults.set(Array(completedLessons), forKey: Key.completedLessons)
+        defaults.set(dailyHistory, forKey: Key.dailyHistory)
+        defaults.set(reviewQueueQuizIds, forKey: Key.reviewQueueQuizIds)
+        defaults.set(Array(bookmarkedQuizIds), forKey: Key.bookmarkedQuizzes)
+        saveAnswerHistory()
+        saveMockExamAttempts()
     }
 
     // MARK: 内部
