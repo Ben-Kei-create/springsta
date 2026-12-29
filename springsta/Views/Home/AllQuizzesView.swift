@@ -36,9 +36,28 @@ struct AllQuizzesView: View {
     @State private var progress = ProgressStore.shared
     @State private var purchase = PurchaseManager.shared
     @State private var showPaywall = false
+    @State private var searchText = ""
+    @State private var bookmarksOnly = false
 
     private var quizzes: [Quiz] {
         QuestionBank.quizzes(version: version, level: level)
+    }
+
+    private var visibleQuizzes: [Quiz] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return quizzes.filter { quiz in
+            let matchesBookmark = !bookmarksOnly || progress.bookmarkedQuizIds.contains(quiz.id)
+            let searchableText = [
+                quiz.id,
+                quiz.question,
+                quiz.categoryDisplayName,
+                quiz.examObjectiveId,
+                QuestionBank.objective(for: quiz)?.title ?? "",
+                quiz.tags.joined(separator: " ")
+            ].joined(separator: " ")
+            let matchesSearch = query.isEmpty || searchableText.localizedCaseInsensitiveContains(query)
+            return matchesBookmark && matchesSearch
+        }
     }
 
     private var selectedQuizzes: [Quiz] {
@@ -50,7 +69,7 @@ struct AllQuizzesView: View {
     }
 
     private var grouped: [(category: QuizCategory, quizzes: [Quiz])] {
-        let dict = Dictionary(grouping: quizzes) { quiz in
+        let dict = Dictionary(grouping: visibleQuizzes) { quiz in
             quiz.canonicalCategory ?? .bootBasics
         }
         return dict
@@ -68,33 +87,43 @@ struct AllQuizzesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     summaryHeader
+                    searchAndFilters
                     topActionCard
 
-                    VStack(spacing: Spacing.sm) {
-                        ForEach(grouped, id: \.category) { group in
-                            CategoryQuizGroupCard(
-                                category: group.category,
-                                quizzes: group.quizzes,
-                                isExpanded: expandedCategories.contains(group.category),
-                                selectedQuizIds: selectedQuizIds,
-                                progress: progress,
-                                onToggleExpanded: { toggleExpanded(group.category) },
-                                onToggleQuiz: { toggleQuiz($0) },
-                                onStartCategory: {
-                                    onStartSession(categorySession(category: group.category, quizzes: group.quizzes))
-                                },
-                                onStartSelection: {
-                                    let selected = group.quizzes.filter { selectedQuizIds.contains($0.id) }
-                                    onStartSession(selectedSession(quizzes: selected, title: "\(group.category.displayName) 選択問題"))
-                                },
-                                onClearSelection: {
-                                    clearCategorySelection(group.quizzes)
-                                },
-                                onStartSingle: { onSelect($0) }
-                            )
+                    if grouped.isEmpty {
+                        ContentUnavailableView(
+                            bookmarksOnly ? "保存した問題がありません" : "問題が見つかりません",
+                            systemImage: bookmarksOnly ? "bookmark" : "magnifyingglass",
+                            description: Text(bookmarksOnly ? "問題をブックマークすると、ここに表示されます。" : "検索語を変えるか、ブックマーク絞り込みを解除してください。")
+                        )
+                        .padding(.horizontal, Spacing.md)
+                    } else {
+                        VStack(spacing: Spacing.sm) {
+                            ForEach(grouped, id: \.category) { group in
+                                CategoryQuizGroupCard(
+                                    category: group.category,
+                                    quizzes: group.quizzes,
+                                    isExpanded: expandedCategories.contains(group.category),
+                                    selectedQuizIds: selectedQuizIds,
+                                    progress: progress,
+                                    onToggleExpanded: { toggleExpanded(group.category) },
+                                    onToggleQuiz: { toggleQuiz($0) },
+                                    onStartCategory: {
+                                        onStartSession(categorySession(category: group.category, quizzes: group.quizzes))
+                                    },
+                                    onStartSelection: {
+                                        let selected = group.quizzes.filter { selectedQuizIds.contains($0.id) }
+                                        onStartSession(selectedSession(quizzes: selected, title: "\(group.category.displayName) 選択問題"))
+                                    },
+                                    onClearSelection: {
+                                        clearCategorySelection(group.quizzes)
+                                    },
+                                    onStartSingle: { onSelect($0) }
+                                )
+                            }
                         }
+                        .padding(.horizontal, Spacing.md)
                     }
-                    .padding(.horizontal, Spacing.md)
 
                     Spacer(minLength: Spacing.xxl)
                 }
@@ -115,13 +144,65 @@ struct AllQuizzesView: View {
                 Text("\(version.displayName) / \(version.examCode(for: level))")
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Color.jbAccent)
-                Text("\(grouped.count) 分野 ・ \(quizzes.count) 問")
+                Text("\(grouped.count) 分野 ・ \(visibleQuizzes.count) 問")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color.jbSubtext)
             }
 
             Spacer()
             LevelBadgeView(level: level)
+        }
+        .padding(.horizontal, Spacing.md)
+    }
+
+    private var searchAndFilters: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(spacing: Spacing.sm) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(Color.jbSubtext)
+                TextField("問題文・タグ・分野で検索", text: $searchText)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color.jbText)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("quiz-library-search")
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Color.jbSubtext)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("検索をクリア")
+                }
+            }
+            .padding(.horizontal, Spacing.md)
+            .frame(height: 44)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.sm)
+                    .fill(Color.jbCard)
+                    .overlay(RoundedRectangle(cornerRadius: Radius.sm).stroke(Color.jbBorder, lineWidth: 1))
+            )
+
+            HStack {
+                Text("\(visibleQuizzes.count)問")
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color.jbSubtext)
+                Spacer()
+                Button {
+                    bookmarksOnly.toggle()
+                } label: {
+                    Label("保存した問題", systemImage: bookmarksOnly ? "bookmark.fill" : "bookmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(bookmarksOnly ? Color.jbAccent : Color.jbSubtext)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(bookmarksOnly ? Color.jbAccent.opacity(0.12) : Color.jbCard))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("quiz-library-bookmarks-filter")
+                .accessibilityAddTraits(bookmarksOnly ? .isSelected : [])
+            }
         }
         .padding(.horizontal, Spacing.md)
     }
@@ -656,6 +737,11 @@ private struct SelectableQuizRow: View {
                             .background(Capsule().fill(Color.jbBackground))
                     }
                 }
+
+                Text(quiz.question)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.jbSubtext)
+                    .lineLimit(2)
             }
 
             Spacer()

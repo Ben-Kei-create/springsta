@@ -100,10 +100,39 @@ struct QuizView: View {
     // MARK: Question
 
     private var questionSection: some View {
-        Text(vm.quiz.question)
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(Color.jbText)
-            .lineSpacing(4)
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text(vm.quiz.question)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.jbText)
+                .lineSpacing(4)
+
+            questionMetadata
+        }
+    }
+
+    private var questionMetadata: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.xs) {
+                metadataBadge(vm.quiz.difficulty.displayName, icon: "chart.bar.fill", tint: Color.jbAccent)
+                metadataBadge("\(vm.quiz.estimatedSeconds)秒", icon: "clock", tint: Color.jbSubtext)
+            }
+            if let objective = QuestionBank.objective(for: vm.quiz) {
+                metadataBadge(objective.title, icon: "scope", tint: Color.jbSubtext)
+            } else {
+                metadataBadge(vm.quiz.categoryDisplayName, icon: "square.grid.2x2", tint: Color.jbSubtext)
+            }
+        }
+    }
+
+    private func metadataBadge(_ title: String, icon: String, tint: Color) -> some View {
+        Label(title, systemImage: icon)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(tint)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(tint.opacity(0.1)))
     }
 
     // MARK: Choices
@@ -164,13 +193,7 @@ struct QuizView: View {
                     .foregroundStyle(vm.isCorrect ? Color.jbSuccess : Color.jbError)
             }
 
-            if let choice = vm.selectedChoice {
-                markdownBody(choice.explanation)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color.jbText)
-                    .lineSpacing(4)
-                    .tint(Color.jbAccent)
-            }
+            choiceRationales
 
             markdownBody(vm.quiz.designIntent)
                 .font(.system(size: 13).italic())
@@ -191,6 +214,46 @@ struct QuizView: View {
             RoundedRectangle(cornerRadius: Radius.md)
                 .fill(Color.jbCard)
         )
+    }
+
+    private var choiceRationales: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("選択肢ごとの解説")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Color.jbText)
+
+            ForEach(vm.quiz.choices) { choice in
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    HStack(spacing: 5) {
+                        Image(systemName: choice.correct ? "checkmark.circle.fill" : "xmark.circle")
+                            .foregroundStyle(choice.correct ? Color.jbSuccess : Color.jbSubtext)
+                        Text(choice.correct ? "正答" : "誤答")
+                            .foregroundStyle(choice.correct ? Color.jbSuccess : Color.jbSubtext)
+                        if choice.id == vm.selectedChoiceId {
+                            Text("あなたの選択")
+                                .foregroundStyle(vm.isCorrect ? Color.jbSuccess : Color.jbError)
+                        }
+                    }
+                    .font(.system(size: 11, weight: .bold))
+
+                    markdownBody(choice.text)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.jbText)
+
+                    markdownBody(choice.explanation)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.jbSubtext)
+                        .lineSpacing(3)
+                        .tint(Color.jbAccent)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Spacing.sm)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.sm)
+                        .fill(choice.correct ? Color.jbSuccess.opacity(0.07) : Color.jbBackground)
+                )
+            }
+        }
     }
 
     // MARK: Action buttons

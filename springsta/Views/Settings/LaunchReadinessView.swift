@@ -64,6 +64,16 @@ struct LaunchReadinessView: View {
 
     private var contentMetrics: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Spacing.sm) {
+            LaunchReadinessMetric(
+                title: "全通常問題",
+                value: "\(snapshot.totalPracticeCount)/\(LaunchReadinessTargets.minimumPracticeCount)問",
+                tint: snapshot.totalPracticeCount >= LaunchReadinessTargets.minimumPracticeCount ? Color.jbSuccess : Color.jbWarning
+            )
+            LaunchReadinessMetric(
+                title: "模試専用問題",
+                value: "\(snapshot.mockExamOnlyCount)/\(LaunchReadinessTargets.minimumMockExamOnlyCount)問",
+                tint: snapshot.mockExamOnlyCount >= LaunchReadinessTargets.minimumMockExamOnlyCount ? Color.jbSuccess : Color.jbWarning
+            )
             LaunchReadinessMetric(title: "基礎通常", value: "\(snapshot.foundationPracticeCount)問", tint: Color.jbAccent)
             LaunchReadinessMetric(title: "実践通常", value: "\(snapshot.practicePracticeCount)問", tint: Color.jbAccent)
             LaunchReadinessMetric(title: "基礎演習候補", value: "\(snapshot.foundationExerciseCount)問", tint: snapshot.foundationExerciseCount >= 5 ? Color.jbSuccess : Color.jbWarning)
@@ -81,6 +91,13 @@ struct LaunchReadinessView: View {
                 .padding(.horizontal, Spacing.xs)
 
             VStack(spacing: 0) {
+                LaunchReadinessCheckRow(
+                    title: "問題数KPI",
+                    detail: "通常2,000問以上（基礎・実践各1,000問以上）、模試専用300問以上",
+                    value: "\(snapshot.totalPracticeCount)/\(LaunchReadinessTargets.minimumPracticeCount) ・ \(snapshot.mockExamOnlyCount)/\(LaunchReadinessTargets.minimumMockExamOnlyCount)",
+                    isPassing: snapshot.meetsQuestionCountTargets
+                )
+                Divider().background(Color.jbBorder).padding(.horizontal, Spacing.md)
                 LaunchReadinessCheckRow(
                     title: "汎用解説・紐付け",
                     detail: "汎用、欠落、重複ref、未使用解説",
@@ -238,6 +255,8 @@ struct LaunchReadinessView: View {
 private struct LaunchReadinessSnapshot {
     let foundationPracticeCount: Int
     let practicePracticeCount: Int
+    let totalPracticeCount: Int
+    let mockExamOnlyCount: Int
     let foundationExerciseCount: Int
     let practiceExerciseCount: Int
     let glossaryCount: Int
@@ -264,6 +283,8 @@ private struct LaunchReadinessSnapshot {
         let explanationReport = QuestionBank.explanationAuditReport()
         foundationPracticeCount = QuestionBank.quizzes(version: .boot3, level: .foundation).count
         practicePracticeCount = QuestionBank.quizzes(version: .boot3, level: .practice).count
+        totalPracticeCount = QuestionBank.quizzes(version: .boot3).count
+        mockExamOnlyCount = QuestionBank.mockExamOnlyQuizzes.count
         foundationExerciseCount = QuestionBank.mockExamEligibleCount(version: .boot3, level: .foundation)
         practiceExerciseCount = QuestionBank.mockExamEligibleCount(version: .boot3, level: .practice)
         glossaryCount = GlossaryTerm.samples.count
@@ -312,6 +333,7 @@ private struct LaunchReadinessSnapshot {
         contentQualityIssueCount == 0 &&
         validationIssueCount == 0 &&
         coverageIssueCount == 0 &&
+        meetsQuestionCountTargets &&
         foundationPracticeCount >= 5 &&
         practicePracticeCount >= 5 &&
         foundationExerciseCount >= 5 &&
@@ -326,6 +348,19 @@ private struct LaunchReadinessSnapshot {
     var coverageIssueCount: Int {
         coverageGroups.reduce(0) { $0 + $1.uncoveredCount }
     }
+
+    var meetsQuestionCountTargets: Bool {
+        foundationPracticeCount >= LaunchReadinessTargets.minimumPerTrackPracticeCount &&
+        practicePracticeCount >= LaunchReadinessTargets.minimumPerTrackPracticeCount &&
+        totalPracticeCount >= LaunchReadinessTargets.minimumPracticeCount &&
+        mockExamOnlyCount >= LaunchReadinessTargets.minimumMockExamOnlyCount
+    }
+}
+
+private enum LaunchReadinessTargets {
+    static let minimumPracticeCount = 2_000
+    static let minimumPerTrackPracticeCount = 1_000
+    static let minimumMockExamOnlyCount = 300
 }
 
 private struct LaunchReadinessCoverageGroup: Identifiable {
